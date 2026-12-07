@@ -1,0 +1,202 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RoadSense | Live road intelligence</title>
+<style>
+:root{--bg:#050505;--panel:#101010;--panel2:#161616;--line:#2b2b2b;--text:#ffffff;--muted:#b0b0b0;--dim:#7a7a7a;--red:#e10600;--red2:#ff3b30;--redbg:#2a0503;color-scheme:dark;font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:15px;background:var(--bg);color:var(--text)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(20px,calc((100vw - 1400px)/2));background:#000;border-bottom:3px solid var(--red)}
+h1{margin:0;font-size:24px;letter-spacing:-.5px}h1 .dot{color:var(--red)}header small{color:var(--muted);letter-spacing:2px;font-size:10px}
+main{max-width:1400px;margin:22px auto;padding:0 22px}
+.pill{display:inline-block;font-size:11px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#111;color:var(--muted);font-weight:600;letter-spacing:.5px}
+#connection{color:#fff;border-color:#444}#shipTag{display:none;background:var(--red);border-color:var(--red);color:#fff}#demoTag{display:none;background:#fff;color:#000;border-color:#fff}
+.section-label{color:var(--red2);font-size:11px;letter-spacing:2.5px;text-transform:uppercase;font-weight:700;margin:26px 0 10px}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+button,input,select{font:inherit;min-height:44px;border-radius:10px;border:1px solid #3a3a3a;background:#141414;color:#fff;padding:10px 15px}
+button{cursor:pointer;transition:background .15s,border-color .15s,transform .15s}button:hover:not(:disabled){border-color:var(--red);background:#1d1d1d}button:active:not(:disabled){transform:translateY(1px)}
+button.primary{background:var(--red);border-color:var(--red);font-weight:700}button.primary:hover:not(:disabled){background:var(--red2)}
+button:disabled{opacity:.35;cursor:default}input{width:150px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.banner{margin:18px 0 0;padding:22px 26px;border-radius:14px;background:var(--panel);border:1px solid var(--line);border-left:6px solid #fff}
+.banner.alert{background:var(--redbg);border-color:var(--red);border-left-color:var(--red)}
+.banner h2{margin:0 0 6px;font-size:clamp(22px,3vw,32px);letter-spacing:-.8px}.banner p{margin:0;color:var(--muted);line-height:1.55}
+.cards{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:14px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+.card[data-state=alert]{background:var(--redbg);border-color:var(--red);box-shadow:inset 0 3px var(--red)}
+.card[data-state=caution]{border-color:#fff;box-shadow:inset 0 3px #fff}
+.eyebrow{text-transform:uppercase;letter-spacing:1.8px;font-size:10px;color:var(--muted);font-weight:700}
+.value{font-size:clamp(21px,2.2vw,28px);font-weight:800;margin:10px 0 6px;letter-spacing:-.5px}
+.value.big{font-size:clamp(28px,3.2vw,40px)}
+.card[data-state=alert] .value{color:var(--red2)}
+.sub{font-size:12px;color:var(--muted);line-height:1.55}
+.layout{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+.panel h3{margin:0 0 14px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mapwrap{position:relative;border-radius:10px;overflow:hidden;background:#151515;border:1px solid var(--line)}
+#map{display:block;width:100%;height:400px}
+.map-attribution{position:absolute;bottom:0;right:0;padding:3px 7px;background:#000c;color:#fff;font-size:10px;z-index:2;text-decoration:none}
+.mapnote{font-size:11px;color:var(--dim);margin-top:8px}
+.maplegend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:8px}.maplegend b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--red);color:#fff;font-size:9px;margin-right:5px}.maplegend b.w{background:#fff;color:#000}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #222}.row:last-child{border:0}.row b{font-size:14px;text-align:right}
+.chartbox{background:#0a0a0a;border:1px solid var(--line);border-radius:10px;margin:14px 0 10px;overflow:hidden}#surfaceChart{display:block;width:100%;height:210px}
+.legend{display:flex;flex-wrap:wrap;gap:18px;color:var(--muted);font-size:12px}.legend i{display:inline-block;width:18px;height:3px;margin-right:7px;vertical-align:middle}
+.surface-value{font-size:30px;font-weight:800;margin:12px 0 4px}
+.event{padding:11px 0;border-bottom:1px solid #222}.event:last-child{border:0}.event strong{font-size:14px}.event strong.hot{color:var(--red2)}.event small{display:block;color:var(--dim);margin-top:3px}
+#message{min-height:22px;margin:12px 0;color:#ddd;font-size:13px}#alert{color:var(--red2);font-size:13px;min-height:18px}
+details{margin-top:14px;font-size:13px}summary{cursor:pointer;color:var(--muted)}pre{white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted)}
+footer{font-size:11px;color:var(--dim);border-top:1px solid #222;margin-top:26px;padding:20px 0;line-height:1.6}a{color:#fff}
+.ship-row b{color:#fff}.ok{color:#fff}.bad{color:var(--red2)!important}
+body.ship .hub{display:none}
+@media(max-width:1050px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}}
+@media(max-width:600px){header{flex-direction:column;align-items:flex-start;padding:14px}main{padding:0 12px}.cards{grid-template-columns:1fr}.toolbar>button{flex:1 1 44%;font-size:13px}.toolbar>input{flex:1 1 100%;width:100%}#map{height:300px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div><h1><span class="dot">●</span> RoadSense</h1><small>RADAR + SENSOR ROAD INTELLIGENCE</small></div>
+<div><span class="pill" id="shipTag">SHIP MODE</span> <span class="pill" id="demoTag">DEMO • simulated</span> <span class="pill" id="connection">Disconnected</span></div></header>
+<main>
+<div class="hub"><div class="section-label">01 / Connection hub</div>
+<div class="toolbar"><button class="primary" id="local">Use this Pi’s browser</button><button id="connect">Connect to Pi via BLE</button><button id="demo">Preview demo</button><button id="disconnect">Disconnect</button><span style="flex:1"></span></div></div>
+
+<div class="banner" id="banner"><h2 id="roadTitle">Waiting for your road monitor</h2><p id="roadSub">Connect to see live readings. No road condition has been assessed yet.</p></div>
+
+<div class="section-label">02 / Road overview</div>
+<div class="cards">
+ <section class="card" id="condCard"><div class="eyebrow">Road surface • radar + air temp</div><div class="value big" id="condition">NOT ASSESSED</div><div class="sub" id="conditionDetail" aria-live="polite">Radar finds water or ice; the temperature sensor decides which.</div></section>
+ <section class="card" id="airCard"><div class="eyebrow">Air temperature / humidity</div><div class="value" id="air">—</div><div class="sub" id="airDetail">Waiting for the temperature sensor</div></section>
+ <section class="card"><div class="eyebrow">Potholes</div><div class="value" id="pothole">Not assessed</div><div class="sub">Drop below the calibrated road level.</div></section>
+ <section class="card"><div class="eyebrow">Debris / raised objects</div><div class="value" id="debris">Not assessed</div><div class="sub">Raised surface: debris or a speed bump.</div></section>
+</div>
+
+<div class="section-label">03 / Live map &amp; sensors</div>
+<div class="layout">
+ <section class="panel"><h3>Live location <span class="pill" id="gpsStatus">Waiting for GPS</span></h3>
+  <div class="mapwrap"><a class="map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a><canvas id="map" aria-label="GPS position, route and road events map"></canvas></div>
+  <div class="maplegend"><span><b>P</b>Pothole</span><span><b>D</b>Debris</span><span><b>I</b>Ice</span><span><b class="w">W</b>Water</span></div>
+  <div class="mapnote" id="mapnote">OpenStreetMap street map • follows GPS automatically.</div>
+  <div class="toolbar" style="margin-top:10px"><button id="tiles">Use offline route</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><span id="speed" class="pill">— km/h</span></div>
+  <div class="sub" id="coordinates" style="margin-top:10px">Location unavailable</div></section>
+ <section class="panel"><h3>What the sensors are seeing</h3>
+  <div class="row ship-row" id="shipRow" style="display:none"><div><b>Ship mode</b><div class="sub" id="shipPorts">Auto-detecting hardware</div></div><b id="shipStatus">Starting</b></div>
+  <div class="row"><div><b>TI radar</b><div class="sub" id="radarDesc">Waiting for valid UART frames</div></div><b id="radar">No data</b></div>
+  <div class="row"><div><b>Radar surface match</b><div class="sub">dry / water / ice sample matching</div></div><b id="surfaceTile">Awaiting radar</b></div>
+  <div class="row"><div><b>Air temperature</b><div class="sub" id="tempModel">Temp/humidity sensor</div></div><b id="temp">—</b></div>
+  <div class="row"><div><b>Humidity</b><div class="sub">Relative humidity</div></div><b id="rh">—</b></div>
+  <div class="row"><div><b>Distance to road</b><div class="sub">Downward ToF sensor</div></div><b id="tof">—</b></div>
+  <div class="row"><div><b>Road level change</b><div class="sub">Positive = lower surface</div></div><b id="depth">—</b></div>
+  <div class="row"><div><b>Vehicle vibration</b><div class="sub">Change from resting</div></div><b id="shock">—</b></div>
+  <div class="row"><div><b>Cloud backup</b><div class="sub" id="cloudDetail">Internet needed for upload</div></div><b id="cloud">Offline</b></div>
+ </section>
+</div>
+
+<div class="section-label">04 / Radar surface intelligence</div>
+<section class="panel"><h3>Radar signature • live sample matching <span class="pill" id="surfaceState">Waiting for range profile</span></h3>
+ <div class="surface-value" id="surfaceLabel">No surface data</div><div class="sub" id="surfaceDetail">Connect a radar with the matching training profile to begin.</div>
+ <div class="chartbox"><canvas id="surfaceChart" role="img" aria-label="Dry, water and ice match distances; lower is closer"></canvas></div>
+ <div class="legend"><span><i style="background:#fff"></i>Dry</span><span><i style="background:#8c8c8c"></i>Water / wet</span><span><i style="background:#ff2b2b"></i>Ice</span><span>Match distance • lower is closer • last 60 readings</span></div>
+ <p class="sub">The radar decides <b>whether</b> something is on the road. Air temperature decides <b>water vs ice</b>. Experimental; separation is not a probability.</p><button id="exportSurface">Export visible surface CSV</button></section>
+
+<div class="section-label">05 / Recording &amp; events</div>
+<div class="layout">
+ <section class="panel"><h3>Trip recording &amp; downloads <span class="pill" id="recordStatus">Stopped</span></h3>
+  <div class="toolbar"><input id="code" type="password" inputmode="numeric" maxlength="6" placeholder="Control code" aria-label="Six digit control code"><button class="primary action" data-command="start">Start recording</button><button class="action" data-command="stop">Stop</button><button class="action" data-command="calibrate">Calibrate road level</button></div>
+  <div class="toolbar" style="margin-top:10px"><select id="exportScope" aria-label="Recording export scope"><option value="session">Current trip</option><option value="all">All recorded trips</option></select><button id="downloadRecords">Download recorded CSV</button><button id="downloadLive">Download live-view CSV</button></div>
+  <p class="sub" id="recordDetail">Readings are saved on the Pi when recording is on.</p><p class="sub" id="downloadNote">Recorded CSV comes from the Pi server.</p>
+  <p id="message">Place the downward-facing sensor over flat road before calibrating.</p><div id="alert" role="status"></div>
+  <details><summary>Connection details</summary><pre id="diagnostics">No data</pre></details></section>
+ <section class="panel"><h3>Recent road events</h3><div id="events" class="sub">No events received.</div></section>
+</div>
+<footer>Research prototype. Alerts are possible road features, not confirmed hazards or driving guidance. Air temperature is not pavement temperature: “no ice” never means the road is safe. Street tiles need internet; GPS and the route trail work offline.</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), SERVICE='7b9e0001-6b47-4a4d-8e73-61942c1d7600', TELEMETRY='7b9e0002-6b47-4a4d-8e73-61942c1d7600', CONTROL='7b9e0003-6b47-4a4d-8e73-61942c1d7600';
+const params=new URLSearchParams(location.search);
+let mode='', device, control, characteristic, timer, last=0, snapshot=null, rx='',trail=[],center=null,zoom=17,tiles=true,images=new Map(),previewTick=0,previewRecording=false,pins=[];
+function text(id,v){$(id).textContent=v}function fmt(v,unit,d=0){return typeof v==='number'&&Number.isFinite(v)?v.toFixed(d)+' '+unit:'—'}
+function actions(enabled){document.querySelectorAll('.action').forEach(b=>b.disabled=!enabled)}actions(false);
+function reset(){clearInterval(timer);mode='';control=null;rx='';last=0;snapshot=null;trail=[];pins=[];center=null;images.clear();if(device?.gatt.connected)device.gatt.disconnect();device=null;text('connection','Disconnected');$('demoTag').style.display='none';actions(false);surfaceHistory=[];surfaceStamp=null;liveRows=[];liveStamp=0;updateSurface({});render({sensor:{},cloud:{},events:[]});drawMap()}
+function receive(s){updateSurface(s);captureLive(s);snapshot=s;last=Date.now();actions(true);render(s)}
+const COND_HOT={ice:'alert',ice_possible:'alert',water:'caution',water_or_ice:'alert'};
+function render(s){
+ const fresh=!!s.sensor_fresh, v=fresh?s.sensor||{}:{}, assessed=fresh&&s.calibrated&&v.depth_mm!=null, cond=s.condition||{state:'not_assessed',title:'NOT ASSESSED',detail:'Radar finds water or ice; the temperature sensor decides which.'};
+ $('demoTag').style.display=s.demo?'inline-block':'none';
+ const ship=s.ship&&s.ship.enabled; $('shipTag').style.display=ship?'inline-block':'none'; document.body.classList.toggle('ship',!!ship); $('shipRow').style.display=ship?'flex':'none';
+ if(ship){const ok=/running/i.test(s.ship.radar)&&/running/i.test(s.ship.sensors);text('shipStatus',ok?'All systems on':'Starting up');$('shipStatus').classList.toggle('bad',!ok);const p=s.ship.ports||{};text('shipPorts',`Radar: ${s.ship.radar}${p.radar_cli?' ('+p.radar_cli+')':''} • Sensors: ${s.ship.sensors}${p.sensors?' ('+p.sensors+')':''}${s.ship.surface===false?' • surface matching off (config mismatch)':''}`)}
+ // road condition (fused)
+ text('condition',cond.title);text('conditionDetail',cond.detail);$('condCard').dataset.state=COND_HOT[cond.state]||'';
+ // air
+ const t=v.temp_c,h=v.humidity_pct;
+ text('air',typeof t==='number'?`${t.toFixed(1)} °C / ${(t*9/5+32).toFixed(0)} °F`:'—');
+ text('airDetail',typeof t!=='number'?(fresh?'Temp sensor not reporting — check D3 wiring':'Waiting for the temperature sensor'):`${typeof h==='number'?h.toFixed(0)+'% humidity • ':''}${cond.freezing_air?'At/below freezing threshold':cond.cold_air?'Cold air: ice possible on wet road':'Above freezing'}`);
+ $('airCard').dataset.state=cond.freezing_air?'alert':cond.cold_air?'caution':'';
+ text('temp',fmt(t,'°C',1));text('rh',fmt(h,'%',0));text('tempModel',v.temp_sensor?`${v.temp_sensor} on ESP32 D3${v.temp_sensor==='DHT11'?' • cannot read below 0 °C':''}`:'Temp/humidity sensor');
+ text('pothole',assessed?(s.current_alert==='Possible pothole'?'Possible drop':'No current alert'):'Not assessed');
+ $('pothole').closest('.card').dataset.state=assessed&&s.current_alert==='Possible pothole'?'alert':'';$('debris').closest('.card').dataset.state=assessed&&s.current_alert==='Possible raised object'?'alert':'';
+ text('debris',assessed?(s.current_alert==='Possible raised object'?'Possible object':'No current alert'):'Not assessed');
+ const event=(s.events||[])[0],recent=fresh&&event&&Math.abs(s.time-event.time)<5, hot=['ice','ice_possible','water_or_ice'].includes(cond.state);
+ const live=fresh||s.radar_fresh;let title,sub;
+ if(!live){title='Waiting for fresh sensor data';sub='Check the sensor cables. Previous readings are not live.'}
+ else if(hot){title=cond.title+' on road';sub=cond.detail}
+ else if(recent){title=event.label;sub='Candidate event '+Math.max(0,Math.round(s.time-event.time))+' s ago. Review the recorded readings to confirm.'}
+ else if(cond.state==='water'){title='Water on road';sub=cond.detail}
+ else if(!s.calibrated){title='Calibrate before assessing potholes';sub='Keep the sensor still over a flat surface, enter the control code and press Calibrate road level.'}
+ else{title='Monitoring road';sub='No current alert does not mean the road is safe or ice-free.'}
+ text('roadTitle',title);text('roadSub',sub);
+ $('banner').classList.toggle('alert',!!(hot||recent));
+ text('tof',fmt(v.tof_mm,'mm'));text('depth',fmt(v.depth_mm,'mm'));text('shock',fmt(v.shock_g,'g',2));
+ text('radar',s.radar_fresh?`${s.radar?.road_points??0} returns`:'No live data');
+ text('radarDesc',s.radar_fresh?(s.radar.height_mm==null?'Object data • mounting geometry not set':`Experimental road height: ${fmt(s.radar.height_mm,'mm')}`):'Waiting for valid UART frames');
+ text('recordStatus',s.recording?'● Recording':'Stopped');$('recordStatus').style.background=s.recording?'var(--red)':'';$('recordStatus').style.color=s.recording?'#fff':'';text('recordDetail',`${s.saved||0} total saved records on Pi`);
+ const c=s.cloud||{};text('cloud',c.error?'Upload paused':!c.enabled?'Disabled':c.pending?'Queued':c.last_sync?'Synced':'Ready');
+ text('cloudDetail',c.error||`${c.pending||0} queued • ${c.last_sync?'last synced '+new Date(c.last_sync*1000).toLocaleTimeString():'no upload confirmed yet'}`);
+ text('message',s.message||'Connect to your Pi to begin.');text('diagnostics',JSON.stringify({errors:s.errors||{},ship:s.ship||null,session:s.session,calibrating:s.calibrating,sensor_fresh:s.sensor_fresh,radar_fresh:s.radar_fresh},null,2));
+ const fix=fresh&&v.gps_fix; text('gpsStatus',fix?'GPS live':'No live GPS fix');text('speed',fmt(v.speed_kmh,'km/h',1));
+ if(fix){center=[v.lat,v.lon];let previous=trail.at(-1);if(!previous||previous[0]!==v.lat||previous[1]!==v.lon)trail.push(center);if(trail.length>2000)trail.shift();text('coordinates',`${v.lat.toFixed(6)}, ${v.lon.toFixed(6)} • ${v.satellites??'—'} satellites`)}else{text('coordinates','No live GPS position • last known trail retained')}
+ for(const e of s.events||[]){if(Number.isFinite(e.lat)&&Number.isFinite(e.lon)&&!pins.some(p=>p.time===e.time&&p.label===e.label)){pins.push(e);if(pins.length>300)pins.shift()}}
+ $('events').replaceChildren();for(const e of (s.events||[]).slice(0,8)){let div=document.createElement('div');div.className='event';let b=document.createElement('strong');b.textContent=e.label;if(/ice|pothole/i.test(e.label))b.className='hot';let small=document.createElement('small');small.textContent=new Date(e.time*1000).toLocaleTimeString()+' · '+e.evidence+(Number.isFinite(e.temp_c)?` · ${e.temp_c.toFixed(1)} °C`:'')+(Number.isFinite(e.lat)?' · pinned on map':' · no GPS pin')+' · Unverified';div.append(b,small);$('events').append(div)}if(!s.events?.length)text('events','No events received.');drawMap();
+}
+$('connect').onclick=async()=>{reset();try{if(!navigator.bluetooth)throw Error('Use desktop Chrome or Edge with Bluetooth enabled.');device=await navigator.bluetooth.requestDevice({filters:[{services:[SERVICE]}]});device.addEventListener('gattserverdisconnected',()=>{mode='';actions(false);text('connection','BLE disconnected')});const g=await device.gatt.connect(),service=await g.getPrimaryService(SERVICE);control=await service.getCharacteristic(CONTROL);characteristic=await service.getCharacteristic(TELEMETRY);characteristic.addEventListener('characteristicvaluechanged',e=>{const str=new TextDecoder().decode(e.target.value);for(const ch of str){if(ch==='\x1e')rx='';else if(ch==='\n'){try{receive(JSON.parse(rx))}catch{}rx=''}else rx+=ch;if(rx.length>16384)rx=''}});await characteristic.startNotifications();mode='ble';actions(true);text('connection','BLE connected');text('alert','')}catch(e){text('alert',e.message)}};
+$('local').onclick=()=>{reset();mode='local';text('connection','Pi local • live');async function poll(){try{const r=await fetch('/api/state');if(!r.ok)throw Error('Open this from the Pi app at localhost:8000.');receive(await r.json());text('connection','Pi local • live');text('alert','')}catch(e){text('alert',e.message);text('connection','Waiting for Pi server');actions(false)}}poll();timer=setInterval(poll,800)};
+$('disconnect').onclick=reset;
+for(const b of document.querySelectorAll('.action'))b.onclick=async()=>{try{const cmd=b.dataset.command;if(mode==='preview'){if(cmd==='start')previewRecording=true;if(cmd==='stop')previewRecording=false;if(cmd==='calibrate')text('alert','Preview calibration only. No hardware was changed.');return}const code=$('code').value;if(!/^\d{6}$/.test(code))throw Error('Enter the six-digit control code.');if(mode==='ble'){await control.writeValueWithResponse(new TextEncoder().encode(code+':'+cmd));text('alert','Command sent. Check the status for confirmation.')}else if(mode==='local'){const r=await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json','X-Control-Code':code},body:JSON.stringify({command:cmd})});if(!r.ok)throw Error('Command rejected. Check the control code.');text('alert','')}else throw Error('Connect first.')}catch(e){text('alert',e.message)}};
+// Browser-only preview (no server): mirrors condition.py so the screen can be shown anywhere.
+function previewCondition(label,t,st){if(t<=1)st.f=true;else if(t>=2)st.f=false;if(t<=3)st.c=true;else if(t>=5)st.c=false;if(st.f)st.c=true;const air=`${t.toFixed(1)} °C air`;
+ if(label==='dry')return{state:'dry',title:'DRY',detail:'Radar: dry match. '+(st.c?'Cold air — watch for black ice in shaded spots.':'No water detected.'),cold_air:st.c,freezing_air:st.f};
+ const state=st.f?'ice':st.c?'ice_possible':'water';return{state,title:{ice:'ICE',ice_possible:'ICE POSSIBLE',water:'WATER'}[state],detail:`Radar: water/ice on surface + ${air}${state==='water'?' (above freezing), so treated as water.':state==='ice'?' (at or below 1 °C).':' (near freezing).'}`,cold_air:st.c,freezing_air:st.f}}
+const pst={};
+$('demo').onclick=()=>{reset();mode='preview';previewTick=0;previewRecording=false;actions(true);text('connection','Demo preview');text('alert','Simulated data only. Preview does not save files or upload.');function tick(){const i=previewTick++,dip=i%20>14,raised=i%20>7&&i%20<11,k=Math.floor(i/12)%3,label=['dry','water/wet','ice'][k],temp=4.5+4.5*Math.cos(i/25),lat=32.985+.0005*Math.sin(i/35),lon=-96.75+.0005*Math.cos(i/35),now=Date.now()/1000,cond=previewCondition(label,temp,pst);const ev=[];if(dip)ev.push({time:now,label:'Possible pothole',evidence:'Simulated ToF',lat,lon});if(i%12===6&&label!=='dry')ev.push({time:now,label:cond.state==='water'?'Water on road':cond.state==='ice'?'Possible ice':'Possible ice (near freezing)',evidence:'Simulated radar + air temp',lat,lon,temp_c:temp});receive({demo:true,current_alert:dip?'Possible pothole':raised?'Possible raised object':null,time:now,sensor_fresh:true,radar_fresh:true,calibrated:true,recording:previewRecording,saved:0,condition:cond,sensor:{tof_mm:dip?660:raised?510:580,depth_mm:dip?80:raised?-70:0,shock_g:.03,gps_fix:true,lat,lon,speed_kmh:8,satellites:9,temp_c:temp,humidity_pct:72,temp_sensor:'DHT22'},radar:{road_points:5,height_mm:null},cloud:{enabled:false,pending:0},events:ev,message:'Demo only — connect your Pi for measured readings.'})}tick();timer=setInterval(tick,800)};
+// Dependency-free map: OSM tiles (grayscale for the red/white/black theme) or an offline route grid.
+function project(p){const n=256*2**zoom,lat=Math.max(-85.0511,Math.min(85.0511,p[0]))*Math.PI/180;return [(p[1]+180)/360*n,(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2*n]}
+function drawMap(){const cv=$('map'),w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.fillStyle='#151515';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#242424';for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}if(!center){ctx.fillStyle='#9a9a9a';ctx.font='14px system-ui';ctx.fillText('Waiting for a GPS position',24,h/2);return}
+ const [cx,cy]=project(center),left=cx-w/2,top=cy-h/2;
+ if(tiles){const count=2**zoom;ctx.filter='grayscale(1) contrast(1.05)';for(let tx=Math.floor(left/256);tx<=Math.floor((left+w)/256);tx++)for(let ty=Math.floor(top/256);ty<=Math.floor((top+h)/256);ty++){if(ty<0||ty>=count)continue;const x=(tx%count+count)%count,key=`${zoom}/${x}/${ty}`;let img=images.get(key);if(!img){img=new Image();images.set(key,img);img.onload=drawMap;img.onerror=()=>text('mapnote','Street map unavailable (no internet) • offline route remains visible.');img.src=`https://tile.openstreetmap.org/${key}.png`;if(images.size>150)images.delete(images.keys().next().value)}if(img.complete&&img.naturalWidth)ctx.drawImage(img,tx*256-left,ty*256-top,256,256)}ctx.filter='none'}
+ ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='#e10600';ctx.beginPath();trail.forEach((p,i)=>{const [x,y]=project(p);i?ctx.lineTo(x-left,y-top):ctx.moveTo(x-left,y-top)});ctx.stroke();
+ for(const e of pins){const [ex,ey]=project([e.lat,e.lon]),x=ex-left,y=ey-top;if(x<-20||y<-20||x>w+20||y>h+20)continue;const water=/^Water/.test(e.label),ch=/pothole/i.test(e.label)?'P':/raised|debris/i.test(e.label)?'D':water?'W':/ice/i.test(e.label)?'I':'!';ctx.fillStyle=water?'#fff':'#e10600';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=water?'#000':'#fff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(ch,x,y+4);ctx.textAlign='start'}
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(w/2,h/2,9,0,Math.PI*2);ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#e10600';ctx.stroke();
+ ctx.fillStyle='#000c';ctx.fillRect(w-46,8,38,22);ctx.fillRect(10,h-38,120,30);ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.fillText('N ↑',w-38,23);
+ const meters=100*Math.cos(center[0]*Math.PI/180)*40075016.686/(256*2**zoom);ctx.fillText(`${Math.round(meters)} m`,16,h-22);ctx.fillRect(16,h-16,100,2);
+}
+$('tiles').onclick=()=>{tiles=!tiles;images.clear();text('tiles',tiles?'Use offline route':'Show street map');text('mapnote',tiles?'OpenStreetMap street map • internet required for tiles':'Offline GPS trail • no street tiles loaded');drawMap()};$('zoomIn').onclick=()=>{zoom=Math.min(19,zoom+1);drawMap()};$('zoomOut').onclick=()=>{zoom=Math.max(3,zoom-1);drawMap()};window.addEventListener('resize',drawMap);
+
+let surfaceHistory=[],surfaceStamp=null;
+function updateSurface(s){
+ let p=s.surface;
+ if(mode==='preview'){const n=previewTick, k=Math.floor(n/12)%3;p={fresh:true,label:['dry','water/wet','ice'][k],time:s.time,margin:.48,distances:[0,1,2].map(j=>.35+Math.abs(j-k)*1.2+.15*Math.sin(n/3+j))}}
+ if(mode==='preview'&&p)s.surface=p;
+ const valid=p?.fresh && Array.isArray(p.distances)&&p.distances.length===3&&p.distances.every(Number.isFinite);
+ text('surfaceTile',valid?p.label:'Awaiting radar');text('surfaceLabel',valid?p.label.toUpperCase():'No live surface data');text('surfaceState',valid?(s.demo?'SIMULATED / experimental':'LIVE / experimental'):'Waiting for range profile');
+ text('surfaceDetail',valid?`Separation margin ${Number.isFinite(p.margin)?p.margin.toFixed(3):'unavailable'} • not a probability • final water/ice call uses air temperature`:'Ship mode enables matching automatically with road_profile.cfg.');
+ if(valid&&p.time!==surfaceStamp){surfaceStamp=p.time;surfaceHistory.push({time:p.time,label:p.label,distances:p.distances,margin:p.margin,demo:!!s.demo,condition:s.condition?.title});if(surfaceHistory.length>60)surfaceHistory.shift()}drawSurface();
+}
+function drawSurface(){const c=$('surfaceChart'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);g.font='11px system-ui';g.fillStyle='#8a8a8a';const pad=35;for(let i=0;i<5;i++){let y=15+i*(h-45)/4;g.strokeStyle='#202020';g.beginPath();g.moveTo(pad,y);g.lineTo(w-15,y);g.stroke()}if(!surfaceHistory.length){g.fillText('Waiting for live range-profile samples',pad,h/2);return}const max=Math.max(1,...surfaceHistory.flatMap(p=>p.distances))*1.1;g.fillText(max.toFixed(1),5,20);g.fillText('0',15,h-25);['#ffffff','#8c8c8c','#ff2b2b'].forEach((color,k)=>{g.strokeStyle=color;g.lineWidth=k===2?2.5:2;g.setLineDash(k===1?[6,4]:[]);g.beginPath();surfaceHistory.forEach((p,i)=>{const x=pad+i/59*(w-pad-15),y=h-30-p.distances[k]/max*(h-45);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()});g.setLineDash([])}
+$('exportSurface').onclick=()=>{if(!surfaceHistory.length){text('alert','No surface readings to export.');return}const rows=['timestamp,radar_label,road_condition,dry_distance,wet_distance,ice_distance,separation_margin,simulated',...surfaceHistory.map(p=>[new Date(p.time*1000).toISOString(),p.label,p.condition||'',...p.distances,p.margin,p.demo].join(','))];downloadBlob(new Blob([rows.join('\n')],{type:'text/csv'}),'roadsense-surface.csv')};
+window.addEventListener('resize',drawSurface);drawSurface();
+
+let liveRows=[],liveStamp=0;
+const LIVE_HEADERS=['Timestamp (UTC)','Session ID','Pothole candidate','Debris / raised object candidate','Surface match (experimental)','Road condition (radar + air temp)','Air temperature (C)','Humidity (%)','Verified hazard','Latitude (deg)','Longitude (deg)','Speed (km/h)','GPS fix','Satellites','Road distance (mm)','Road drop (mm)','Vibration (g)','Acceleration X (g)','Acceleration Y (g)','Acceleration Z (g)','Radar road returns','Radar height (mm)','Dry match distance','Wet match distance','Ice match distance','Separation margin (not probability)','Simulated','Recording','Cloud queue'];
+function captureLive(s){if(!s.time||s.time===liveStamp)return;liveStamp=s.time;const v=s.sensor_fresh?s.sensor||{}:{},p=s.surface?.fresh?s.surface:{},r=s.radar_fresh?s.radar||{}:{},a=s.sensor_fresh&&s.calibrated&&v.depth_mm!=null,d=p.distances||[];liveRows.push([new Date(s.time*1000).toISOString(),s.session,a?s.current_alert==='Possible pothole':null,a?s.current_alert==='Possible raised object':null,p.label,s.condition?.title,v.temp_c,v.humidity_pct,false,v.gps_fix?v.lat:null,v.gps_fix?v.lon:null,v.speed_kmh,v.gps_fix,v.satellites,v.tof_mm,v.depth_mm,v.shock_g,v.ax,v.ay,v.az,r.road_points,r.height_mm,...[0,1,2].map(i=>d[i]),p.margin,!!s.demo,!!s.recording,s.cloud?.pending]);if(liveRows.length>10000)liveRows.shift()}
+function saveCSV(headers,rows,filename){const cell=v=>{if(v==null)return '';if(typeof v==='boolean')return v?'Yes':'No';if(typeof v==='number')return Number.isFinite(v)?String(Math.round(v*1e6)/1e6):'';let x=String(v);if(/^[\s]*[=+@-]/.test(x))x="'"+x;return '"'+x.replaceAll('"','""')+'"'};const data='﻿'+[headers,...rows].map(row=>row.map(cell).join(',')).join('\r\n');downloadBlob(new Blob([data],{type:'text/csv;charset=utf-8'}),filename)}
+function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('downloadLive').onclick=()=>{if(!liveRows.length)return text('alert','Connect or preview first to collect live readings.');saveCSV(LIVE_HEADERS,liveRows,'roadsense-live-view.csv');text('downloadNote',`Downloaded ${liveRows.length} received readings from this browser.`)};
+$('downloadRecords').onclick=async()=>{try{if(mode!=='local')throw Error('Full recordings come from the Pi server dashboard (or an SSH tunnel).');const code=$('code').value;if(!/^\d{6}$/.test(code))throw Error('Enter your six-digit control code.');const session=$('exportScope').value==='session'?snapshot?.session:null;if($('exportScope').value==='session'&&!session)throw Error('No current trip. Select all recorded trips or start recording.');const r=await fetch('/api/export',{method:'POST',headers:{'Content-Type':'application/json','X-Control-Code':code},body:JSON.stringify({session})});if(!r.ok)throw Error('Download rejected. Check the control code.');downloadBlob(await r.blob(),'roadsense-'+(session?'trip':'all-trips')+'.csv');text('downloadNote','Downloaded the saved Pi records.')}catch(e){text('alert',e.message)}};
+
+setInterval(()=>{if(last&&Date.now()-last>4000&&mode!=='local'){actions(false);updateSurface({});render({...snapshot,sensor_fresh:false,radar_fresh:false});text('connection','Data interrupted')}},1000);drawMap();
+// Ship mode / Pi browser: connect to the local server automatically.
+(async()=>{if(!location.protocol.startsWith('http'))return;try{const r=await fetch('/api/state');if(!r.ok)return;const s=await r.json();if(s.ship?.enabled||params.has('ship'))$('local').onclick()}catch{if(params.has('ship'))$('local').onclick()}})();
+</script></body></html>

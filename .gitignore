@@ -17,3 +17,16 @@ Thumbs.db
 desktop.ini
 .DS_Store
 .vscode/
+# secrets 
+**/firebase-key.json
+*-key.json
+._*
+.DS_Store
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Water_Ice_Live run output
+outputs/
+.venv/
+cli_live_log.txt

@@ -11,7 +11,10 @@ def number(v, lo=-1e9, hi=1e9):
     return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and lo <= v <= hi
 
 def normalize(d):
+<<<<<<< HEAD
     # Explicit units: ToF mm, acceleration g, GPS decimal degrees / km/h.
+=======
+>>>>>>> 19e0964f9ca5131a380eafb1c92cfd0ed3c283fc
     if type(d.get('schema')) is int and d['schema'] == 1:
         speed = d.get('speed_mps')
         age = d.get('gps_age_ms')
@@ -21,6 +24,10 @@ def normalize(d):
                  ax=d.get('ax_g'), ay=d.get('ay_g'), az=d.get('az_g'),
                  gps_fix=fix,
                  speed_kmh=speed*3.6 if number(speed, 0, 350/3.6) else None)
+<<<<<<< HEAD
+=======
+    # Explicit units: ToF mm, acceleration g, GPS decimal degrees / km/h.
+>>>>>>> 19e0964f9ca5131a380eafb1c92cfd0ed3c283fc
     if d.get('schema') != 'road-v1':
         raise ValueError('Expected schema road-v1; use bundled firmware or adapt normalize()')
     out = {k: d.get(k) if number(d.get(k),lo,hi) else None for k,lo,hi in

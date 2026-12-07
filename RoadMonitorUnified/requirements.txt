@@ -1,6 +1,15 @@
+<<<<<<< HEAD
 pyserial>=3.5,<4
 bless==0.2.6
 bleak==0.22.3
 firebase-admin>=6.5,<8
 
 numpy>=2,<3
+=======
+pyserial>=3.5,<4
+bless==0.2.6
+bleak==0.22.3
+firebase-admin>=6.5,<8
+
+numpy>=2,<3
+>>>>>>> 19e0964f9ca5131a380eafb1c92cfd0ed3c283fc

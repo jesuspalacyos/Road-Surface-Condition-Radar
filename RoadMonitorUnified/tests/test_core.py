@@ -43,6 +43,7 @@ class Tests(unittest.TestCase):
  def test_no_gps_zero_fabrication(self):
   self.m.ingest(sample(gps_fix=False));self.assertIsNone(self.m.sensor['lat'])
 if __name__=='__main__':unittest.main()
+<<<<<<< HEAD
 
 class Esp32SchemaTests(unittest.TestCase):
  def packet(self,**kw):
@@ -55,3 +56,5 @@ class Esp32SchemaTests(unittest.TestCase):
   d=normalize(self.packet(gps_valid=True,gps_age_ms=5000,lat=32,lon=-96,speed_mps=10));self.assertFalse(d['gps_fix']);self.assertIsNone(d['lat']);self.assertIsNone(d['speed_kmh'])
  def test_invalid_numeric_values(self):
   d=normalize(self.packet(ax_g=float('nan'),tof_valid=True,tof_mm=0));self.assertIsNone(d['ax']);self.assertIsNone(d['tof_mm'])
+=======
+>>>>>>> 19e0964f9ca5131a380eafb1c92cfd0ed3c283fc
