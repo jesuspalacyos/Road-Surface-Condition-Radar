@@ -167,6 +167,14 @@ def http(m,port,token):
             except Exception: self.reply(400,b'{"error":"Invalid command"}')
     ThreadingHTTPServer(('127.0.0.1',port),Handler).serve_forever()
 
+def cfg_matches(path):
+    """True if the radar .cfg is the one the surface model was trained with (ignores CRLF vs LF)."""
+    raw=pathlib.Path(path).read_bytes(); lf=raw.replace(b'\r\n',b'\n')
+    from radar_model import load_model
+    want=load_model()[0]["cfg_sha256"]
+    return want in {hashlib.sha256(x).hexdigest() for x in (raw,lf,lf.replace(b'\n',b'\r\n'))}
+
+
 def main():
     p=argparse.ArgumentParser(description='RoadMonitor: USB sensors/radar -> Pi -> BLE browser')
     p.add_argument('--surface',action='store_true',help='Enable experimental matching with the bundled training profile')
@@ -201,12 +209,12 @@ def main():
     if a.radar_config and not a.ship and not (a.radar_cli_port and a.radar_data_port): p.error('Radar config requires both CLI and data ports')
     if a.ship:
         from radar_model import load_model
-        a.surface=hashlib.sha256(pathlib.Path(a.radar_config).read_bytes()).hexdigest()==load_model()[0]['cfg_sha256']
+        a.surface=cfg_matches(a.radar_config)
         if not a.surface: print('Ship mode: radar config differs from the training profile, surface matching disabled.')
     elif a.surface and not a.demo:
         from radar_model import load_model
         if not a.radar_data_port or not a.radar_config: p.error('--surface requires --radar-data-port, --radar-cli-port and --radar-config')
-        if hashlib.sha256(pathlib.Path(a.radar_config).read_bytes()).hexdigest()!=load_model()[0]['cfg_sha256']: p.error('Surface matching requires the bundled road_profile.cfg used for training')
+        if not cfg_matches(a.radar_config): p.error('Surface matching requires the bundled road_profile.cfg used for training')
     c=json.load(open(a.config))
     if c['cloud_snapshot_s']<=0 or c['persistence_samples']<1: p.error('Invalid recording / detection settings')
     if a.cloud_key:
