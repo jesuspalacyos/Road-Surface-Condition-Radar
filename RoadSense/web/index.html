@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .mapnote{font-size:11px;color:var(--dim);margin-top:8px}
 .maplegend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:8px}.maplegend b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--red);color:#fff;font-size:9px;margin-right:5px}.maplegend b.w{background:#fff;color:#000}
 .row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #222}.row:last-child{border:0}.row b{font-size:14px;text-align:right}
-.chartbox{background:#0a0a0a;border:1px solid var(--line);border-radius:10px;margin:14px 0 10px;overflow:hidden}#surfaceChart{display:block;width:100%;height:210px}
+.chartbox{background:#0a0a0a;border:1px solid var(--line);border-radius:10px;margin:14px 0 10px;overflow:hidden}#surfaceChart{display:block;width:100%;height:240px}
 .legend{display:flex;flex-wrap:wrap;gap:18px;color:var(--muted);font-size:12px}.legend i{display:inline-block;width:18px;height:3px;margin-right:7px;vertical-align:middle}
 .surface-value{font-size:30px;font-weight:800;margin:12px 0 4px}
 .event{padding:11px 0;border-bottom:1px solid #222}.event:last-child{border:0}.event strong{font-size:14px}.event strong.hot{color:var(--red2)}.event small{display:block;color:var(--dim);margin-top:3px}
@@ -46,6 +46,11 @@ body.ship .hub{display:none}
 @media(max-width:1050px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}}
 @media(max-width:600px){header{flex-direction:column;align-items:flex-start;padding:14px}main{padding:0 12px}.cards{grid-template-columns:1fr}.toolbar>button{flex:1 1 44%;font-size:13px}.toolbar>input{flex:1 1 100%;width:100%}#map{height:300px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tech{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;margin-top:14px}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12.5px;margin-top:10px}.spec dt{color:var(--muted)}.spec dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.bar{position:relative;height:14px;border-radius:7px;background:#1c1c1c;border:1px solid var(--line);margin:14px 0 6px;overflow:visible}.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:#fff;transition:width .3s}.bar b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--red2)}
+#profileChart{display:block;width:100%;height:260px}
+@media(max-width:1000px){.tech{grid-template-columns:1fr}}
 </style></head><body>
 <header><div><h1><span class="dot">●</span> RoadSense</h1><small>RADAR + SENSOR ROAD INTELLIGENCE</small></div>
 <div><span class="pill" id="shipTag">SHIP MODE</span> <span class="pill" id="demoTag">DEMO • simulated</span> <span class="pill" id="connection">Disconnected</span></div></header>
@@ -88,10 +93,20 @@ body.ship .hub{display:none}
 <section class="panel"><h3>Radar signature • live sample matching <span class="pill" id="surfaceState">Waiting for range profile</span></h3>
  <div class="surface-value" id="surfaceLabel">No surface data</div><div class="sub" id="surfaceDetail">Connect a radar with the matching training profile to begin.</div>
  <div class="chartbox"><canvas id="surfaceChart" role="img" aria-label="Dry, water and ice match distances; lower is closer"></canvas></div>
- <div class="legend"><span><i style="background:#fff"></i>Dry</span><span><i style="background:#8c8c8c"></i>Water / wet</span><span><i style="background:#ff2b2b"></i>Ice</span><span>Match distance • lower is closer • last 60 readings</span></div>
+ <div class="legend"><span><i style="background:#fff"></i>Dry</span><span><i style="background:#8c8c8c"></i>Water / wet</span><span><i style="background:#ff2b2b"></i>Ice</span><span>Nearest-centroid distance of the live range profile • lower = closer match • last 60 frames</span></div>
  <p class="sub">The radar decides <b>whether</b> something is on the road. Air temperature decides <b>water vs ice</b>. Experimental; separation is not a probability.</p><button id="exportSurface">Export visible surface CSV</button></section>
 
-<div class="section-label">05 / Recording &amp; events</div>
+<div class="section-label">05 / Radar technical • TI AWR6843 60 GHz FMCW</div>
+<section class="panel"><h3>Live range profile <span class="pill" id="profState">Waiting for radar</span></h3>
+ <div class="chartbox"><canvas id="profileChart" role="img" aria-label="Received power versus range from the radar"></canvas></div>
+ <div class="legend"><span><i style="background:#fff"></i>Live frame</span><span><i style="background:#ff2b2b"></i>Peak</span><span><i style="background:#3a1210"></i>Range bins used for dry / water / ice matching</span><span id="profPeak"></span></div>
+</section>
+<div class="tech">
+ <section class="card"><div class="eyebrow">Radar configuration (from road_profile.cfg)</div><dl class="spec" id="spec"><dt>Waiting for server</dt><dd></dd></dl></section>
+ <section class="card"><div class="eyebrow">Dew point &amp; frost risk</div><div class="value" id="dew">—</div><div class="sub" id="dewDetail">Magnus formula from air temperature and relative humidity.</div><dl class="spec" id="dewSpec"></dl></section>
+ <section class="card"><div class="eyebrow">Classifier confidence • separation margin</div><div class="value" id="margin">—</div><div class="bar"><i id="marginBar" style="width:0"></i><b style="left:25%"></b></div><div class="sub">(d<sub>2nd</sub> − d<sub>best</sub>) / d<sub>2nd</sub> between the two closest centroids. Below the red line (0.25) the radar reports UNKNOWN. Not a probability.</div><dl class="spec" id="radarHealth"></dl></section>
+</div>
+<div class="section-label">06 / Recording &amp; events</div>
 <div class="layout">
  <section class="panel"><h3>Trip recording &amp; downloads <span class="pill" id="recordStatus">Stopped</span></h3>
   <div class="toolbar"><input id="code" type="password" inputmode="numeric" maxlength="6" placeholder="Control code" aria-label="Six digit control code"><button class="primary action" data-command="start">Start recording</button><button class="action" data-command="stop">Stop</button><button class="action" data-command="calibrate">Calibrate road level</button></div>
@@ -111,7 +126,41 @@ let mode='', device, control, characteristic, timer, last=0, snapshot=null, rx='
 function text(id,v){$(id).textContent=v}function fmt(v,unit,d=0){return typeof v==='number'&&Number.isFinite(v)?v.toFixed(d)+' '+unit:'—'}
 function actions(enabled){document.querySelectorAll('.action').forEach(b=>b.disabled=!enabled)}actions(false);
 function reset(){bleWanted=false;clearInterval(timer);mode='';control=null;rx='';last=0;snapshot=null;trail=[];pins=[];center=null;images.clear();if(device?.gatt.connected)device.gatt.disconnect();device=null;text('connection','Disconnected');$('demoTag').style.display='none';actions(false);surfaceHistory=[];surfaceStamp=null;liveRows=[];liveStamp=0;updateSurface({});render({sensor:{},cloud:{},events:[]});drawMap()}
-function receive(s){updateSurface(s);captureLive(s);snapshot=s;last=Date.now();actions(true);render(s)}
+function receive(s){updateSurface(s);captureLive(s);snapshot=s;last=Date.now();actions(true);render(s);renderTech(s)}
+function fmt(v,d=1,u=''){return v==null||!isFinite(v)?'—':(+v).toFixed(d)+u}
+function dewPoint(t,rh){if(t==null||rh==null||rh<=0)return null;const a=17.62,b=243.12,g=Math.log(rh/100)+a*t/(b+t);return b*g/(a-g)}
+function frostPoint(t,rh){if(t==null||rh==null||rh<=0)return null;const a=22.46,b=272.62,g=Math.log(rh/100)+a*t/(b+t);return b*g/(a-g)}
+function renderTech(s){
+ const sp=s.radar_spec, r=s.radar_fresh?s.radar||{}:{}, v=s.sensor_fresh?s.sensor||{}:{};
+ if(sp)$('spec').innerHTML=[['Start frequency',sp.start_ghz+' GHz (λ '+sp.wavelength_mm+' mm)'],['Chirp slope',sp.slope_mhz_us+' MHz/µs'],['Sampled bandwidth',sp.bandwidth_mhz+' MHz'],['Range resolution',(sp.range_res_m*100).toFixed(1)+' cm  (c / 2B)'],['ADC',sp.adc_samples+' samples @ '+sp.sample_rate_msps+' Msps'],['Range bins / max range',sp.range_bins+' / '+sp.max_range_m+' m'],['Antennas (TX × RX)',sp.tx+' × '+sp.rx+' = '+sp.virtual+' virtual'],['Chirps per frame',sp.chirps_per_frame],['Frame period',sp.frame_ms+' ms ('+sp.fps+' fps)'],['Max / res. velocity','±'+sp.max_velocity_ms+' / '+sp.vel_res_ms+' m/s']].map(([k,x])=>`<dt>${k}</dt><dd>${x}</dd>`).join('');
+ $('radarHealth').innerHTML=[['Measured frame rate',r.fps!=null?r.fps+' fps':'—'],['Detected points',r.points??'—'],['Rejected packets',r.rejected??'—']].map(([k,x])=>`<dt>${k}</dt><dd>${x}</dd>`).join('');
+ const t=v.temp_c,rh=v.humidity_pct,td=dewPoint(t,rh),tf=frostPoint(t,rh);
+ if(td==null){text('dew','—');$('dewSpec').innerHTML=''}else{const spread=t-td;let risk='Low',hot=false;
+  if(t<=0&&spread<=2){risk='HIGH: frost / black ice forming';hot=true}else if(t<=3&&spread<=3){risk='Elevated: near frost point';hot=true}else if(spread<=2)risk='Condensation likely (wet film)';
+  text('dew',fmt(td,1,' °C'));text('dewDetail','Frost risk: '+risk);$('dewDetail').className='sub'+(hot?' bad':'');
+  $('dewSpec').innerHTML=[['Air temperature',fmt(t,1,' °C')],['Relative humidity',fmt(rh,0,' %')],['Dew-point spread (T − Td)',fmt(spread,1,' °C')],['Frost point',fmt(tf,1,' °C')]].map(([k,x])=>`<dt>${k}</dt><dd>${x}</dd>`).join('')}
+ const su=s.surface||{};if(su.fresh&&su.margin!=null){const m=Math.max(0,Math.min(1,su.margin));text('margin',m.toFixed(2)+(m<.25?'  (below threshold)':''));$('marginBar').style.width=(m*100)+'%';$('marginBar').style.background=m<.25?'#555':'#fff'}else{text('margin','—');$('marginBar').style.width='0'}
+ profile=r.profile_db||null;drawProfile(sp)}
+let profile=null;
+function drawProfile(sp){const c=$('profileChart'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);
+ const L=66,R=15,T=14,B=44,pw=w-L-R,ph=h-T-B,res=sp?.range_res_m||0.244,N=Math.min(profile?.length||64,64),xmax=N*res;
+ const X=m=>L+m/xmax*pw;
+ g.fillStyle='#3a1210';g.fillRect(X(3*res),T,X(7*res)-X(3*res),ph);
+ g.font='11px system-ui';for(let i=0;i<5;i++){const y=T+i*ph/4;g.strokeStyle='#202020';g.beginPath();g.moveTo(L,y);g.lineTo(w-R,y);g.stroke()}
+ g.strokeStyle='#5a5a5a';g.beginPath();g.moveTo(L,T);g.lineTo(L,T+ph);g.lineTo(w-R,T+ph);g.stroke();
+ g.fillStyle='#cfcfcf';g.font='600 12px system-ui';g.textAlign='center';g.fillText('Range (m)  •  bin width '+(res*100).toFixed(1)+' cm',L+pw/2,h-6);
+ g.save();g.translate(14,T+ph/2);g.rotate(-Math.PI/2);g.fillText('Received power (dB, rel.)',0,0);g.restore();
+ g.font='11px system-ui';g.fillStyle='#8a8a8a';
+ for(let m=0;m<=xmax+1e-6;m+=2){g.fillText(m.toFixed(0),X(m),T+ph+15)}
+ if(!profile){g.textAlign='left';g.fillText('Waiting for range-profile frames from the radar',L+10,T+ph/2);text('profState','Waiting for radar');text('profPeak','');return}
+ const ys=profile.slice(0,N),lo=Math.floor(Math.min(...ys)/10)*10,hi=Math.ceil(Math.max(...ys)/10)*10||lo+10,Y=v=>T+ph-(v-lo)/(hi-lo)*ph;
+ g.textAlign='right';for(let i=0;i<5;i++){const v=hi-(hi-lo)*i/4;g.fillText(v.toFixed(0),L-6,T+i*ph/4+4)}
+ g.strokeStyle='#ffffff';g.lineWidth=2;g.beginPath();ys.forEach((v,i)=>{const x=X(i*res),y=Y(v);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+ let k=1;for(let i=1;i<ys.length;i++)if(ys[i]>ys[k])k=i;
+ g.fillStyle='#ff2b2b';g.beginPath();g.arc(X(k*res),Y(ys[k]),5,0,7);g.fill();
+ text('profState','Live • '+profile.length+' bins');text('profPeak',`Strongest return: ${(k*res).toFixed(2)} m, ${ys[k].toFixed(1)} dB (bin ${k}, excluding DC bin 0)`);g.textAlign='left'}
+window.addEventListener('resize',()=>drawProfile(snapshot?.radar_spec));drawProfile(null);
+
 const COND_HOT={ice:'alert',ice_possible:'alert',water:'caution',water_or_ice:'alert'};
 function render(s){
  const fresh=!!s.sensor_fresh, v=fresh?s.sensor||{}:{}, assessed=fresh&&s.calibrated&&v.depth_mm!=null, cond=s.condition||{state:'not_assessed',title:'NOT ASSESSED',detail:'Radar finds water or ice; the temperature sensor decides which.'};
@@ -188,7 +237,19 @@ function updateSurface(s){
  text('surfaceDetail',valid?`Separation margin ${Number.isFinite(p.margin)?p.margin.toFixed(3):'unavailable'} • not a probability • final water/ice call uses air temperature`:'Ship mode enables matching automatically with road_profile.cfg.');
  if(valid&&p.time!==surfaceStamp){surfaceStamp=p.time;surfaceHistory.push({time:p.time,label:p.label,distances:p.distances,margin:p.margin,demo:!!s.demo,condition:s.condition?.title});if(surfaceHistory.length>60)surfaceHistory.shift()}drawSurface();
 }
-function drawSurface(){const c=$('surfaceChart'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);g.font='11px system-ui';g.fillStyle='#8a8a8a';const pad=35;for(let i=0;i<5;i++){let y=15+i*(h-45)/4;g.strokeStyle='#202020';g.beginPath();g.moveTo(pad,y);g.lineTo(w-15,y);g.stroke()}if(!surfaceHistory.length){g.fillText('Waiting for live range-profile samples',pad,h/2);return}const max=Math.max(1,...surfaceHistory.flatMap(p=>p.distances))*1.1;g.fillText(max.toFixed(1),5,20);g.fillText('0',15,h-25);['#ffffff','#8c8c8c','#ff2b2b'].forEach((color,k)=>{g.strokeStyle=color;g.lineWidth=k===2?2.5:2;g.setLineDash(k===1?[6,4]:[]);g.beginPath();surfaceHistory.forEach((p,i)=>{const x=pad+i/59*(w-pad-15),y=h-30-p.distances[k]/max*(h-45);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()});g.setLineDash([])}
+function drawSurface(){const c=$('surfaceChart'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);
+ const L=66,R=15,T=14,B=44,pw=w-L-R,ph=h-T-B;g.font='11px system-ui';
+ for(let i=0;i<5;i++){const y=T+i*ph/4;g.strokeStyle='#202020';g.lineWidth=1;g.beginPath();g.moveTo(L,y);g.lineTo(w-R,y);g.stroke()}
+ g.strokeStyle='#5a5a5a';g.beginPath();g.moveTo(L,T);g.lineTo(L,T+ph);g.lineTo(w-R,T+ph);g.stroke();
+ g.fillStyle='#cfcfcf';g.font='600 12px system-ui';g.textAlign='center';g.fillText('Time (last 60 range-profile frames, newest on the right)',L+pw/2,h-6);
+ g.save();g.translate(14,T+ph/2);g.rotate(-Math.PI/2);g.fillText('Centroid distance (norm. RMS)',0,0);g.restore();
+ g.font='11px system-ui';g.fillStyle='#8a8a8a';
+ if(!surfaceHistory.length){g.textAlign='left';g.fillText('Waiting for live range-profile samples',L+10,T+ph/2);return}
+ const max=Math.max(1,...surfaceHistory.flatMap(p=>p.distances))*1.1;
+ g.textAlign='right';for(let i=0;i<5;i++){const v=max*(1-i/4);g.fillText(v.toFixed(v<10?1:0),L-6,T+i*ph/4+4)}
+ const now=surfaceHistory[surfaceHistory.length-1].time,first=surfaceHistory[0].time,xi=i=>L+i/59*pw;
+ g.textAlign='center';[0,15,30,45,59].forEach(i=>{if(i<surfaceHistory.length){const ago=now-surfaceHistory[i].time;g.fillText(ago<0.5?'now':`-${ago.toFixed(0)} s`,xi(i),T+ph+15)}});
+ ['#ffffff','#8c8c8c','#ff2b2b'].forEach((color,k)=>{g.strokeStyle=color;g.lineWidth=k===2?2.5:2;g.setLineDash(k===1?[6,4]:[]);g.beginPath();surfaceHistory.forEach((p,i)=>{const x=xi(i),y=T+ph-p.distances[k]/max*ph;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()});g.setLineDash([]);g.textAlign='left'}
 $('exportSurface').onclick=()=>{if(!surfaceHistory.length){text('alert','No surface readings to export.');return}const rows=['timestamp,radar_label,road_condition,dry_distance,wet_distance,ice_distance,separation_margin,simulated',...surfaceHistory.map(p=>[new Date(p.time*1000).toISOString(),p.label,p.condition||'',...p.distances,p.margin,p.demo].join(','))];downloadBlob(new Blob([rows.join('\n')],{type:'text/csv'}),'roadsense-surface.csv')};
 window.addEventListener('resize',drawSurface);drawSurface();
 

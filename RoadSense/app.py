@@ -221,6 +221,9 @@ def main():
         if not os.path.isfile(a.cloud_key): p.error('Firebase key file not found')
         import firebase_admin  # fail visibly at startup if optional dependency missing
     m=Monitor(c,Store(a.db),a.demo)
+    if a.radar_config:
+        from radar import cfg_spec
+        m.radar_spec=cfg_spec(a.radar_config)
     def start(fn,*args): threading.Thread(target=fn,args=args,daemon=True).start()
     # Open data reader before sensorStart to avoid dropping initial frames.
     if a.ship:

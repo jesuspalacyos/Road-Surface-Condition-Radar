@@ -120,10 +120,18 @@ class Monitor:
             if c.get('radar_mount_height_m') is not None and c.get('radar_pitch_down_deg') is not None:
                 angle=math.radians(c['radar_pitch_down_deg'])
                 heights=[p[2]*math.cos(angle)-p[1]*math.sin(angle)+c['radar_mount_height_m'] for p in roi]
+            now=time.monotonic()
+            self.radar_times=[t for t in getattr(self,'radar_times',[]) if now-t<3]+[now]
+            fps=round((len(self.radar_times)-1)/(self.radar_times[-1]-self.radar_times[0]),1) if len(self.radar_times)>2 else None
+            prof=frame.get('profile')
             self.radar={'frame':frame['frame'],'points':len(pts),'road_points':len(roi),
                         'height_mm':round(median(heights)*1000,1) if len(heights)>=3 else None,
-                        'range_power_mean':frame.get('range_power_mean')}
-            self.radar_at=time.monotonic(); self.errors.pop('radar',None)
+                        'range_power_mean':frame.get('range_power_mean'),
+                        # log-magnitude profile (Q9 log2) -> relative dB, 0.1 dB steps
+                        'profile_db':[round(v*0.0117592,1) for v in prof] if prof else self.radar.get('profile_db'),
+                        'xy':[[round(p[0],2),round(p[1],2)] for p in pts[:64]],
+                        'fps':fps,'rejected':frame.get('rejected',0)}
+            self.radar_at=now; self.errors.pop('radar',None)
     def ingest(self,d):
         s=normalize(d); now=time.monotonic()
         with self.lock:
@@ -172,4 +180,4 @@ class Monitor:
                     'events':list(self.events)[:10],'cloud':dict(self.cloud,pending=pending),'saved':total,
                     'current_alert':self.candidate if self.run>=self.c['persistence_samples'] else None,
                     'message':self.message,'errors':self.errors.copy(),'condition':dict(self.condition),
-                    'ship':getattr(self,'ship',None)}
+                    'ship':getattr(self,'ship',None),'radar_spec':getattr(self,'radar_spec',None)}
