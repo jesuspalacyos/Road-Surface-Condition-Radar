@@ -181,7 +181,15 @@ def main():
     if a.ship:
         from ship import load_control_code
         a.control_code=a.control_code or load_control_code(a.code_file)
-        if not a.control_code: p.error('Ship mode needs a control code: run shipmode/install_ship_mode.sh or pass --control-code')
+        if not (a.control_code and len(a.control_code)==6 and a.control_code.isdigit()):
+            # Ship mode must never fail to boot over the code file: make a fresh one.
+            import secrets, pathlib
+            a.control_code=f'{secrets.randbelow(10**6):06d}'
+            f=pathlib.Path(a.code_file).expanduser()
+            try:
+                f.parent.mkdir(parents=True,exist_ok=True); f.write_text(a.control_code+'\n'); f.chmod(0o600)
+            except OSError as e: print('Could not save new control code:',e,flush=True)
+            print(f'Control code file missing or invalid. New control code: {a.control_code} (saved to {f})',flush=True)
         a.radar_config=a.radar_config or str(ROOT/'road_profile.cfg')
         if a.demo: p.error('--ship and --demo are separate modes')
     if not a.control_code: p.error('--control-code is required')
