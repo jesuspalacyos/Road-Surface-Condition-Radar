@@ -56,6 +56,10 @@ sudo systemctl enable roadsense.service
 
 # 5. Full-screen browser at desktop login
 chmod +x "$APP_DIR/shipmode/roadsense-kiosk.sh"
+# Exactly ONE launcher: labwc or wayfire autostart if present, otherwise XDG autostart.
+# (Two launchers = two Chromiums fighting = the endless refresh loop.)
+rm -f "$USER_HOME/.config/autostart/roadsense-kiosk.desktop"
+if ! { [ -d "$USER_HOME/.config/labwc" ] || command -v labwc >/dev/null || [ -f "$USER_HOME/.config/wayfire.ini" ]; }; then
 mkdir -p "$USER_HOME/.config/autostart"
 cat > "$USER_HOME/.config/autostart/roadsense-kiosk.desktop" <<DESK
 [Desktop Entry]
@@ -64,6 +68,7 @@ Name=RoadSense kiosk
 Exec=$APP_DIR/shipmode/roadsense-kiosk.sh
 X-GNOME-Autostart-enabled=true
 DESK
+fi
 # labwc (newer Pi OS) also reads its own autostart file
 if [ -d "$USER_HOME/.config/labwc" ] || command -v labwc >/dev/null; then
   mkdir -p "$USER_HOME/.config/labwc"

@@ -14,7 +14,7 @@
    Board: XIAO_ESP32S3, "USB CDC On Boot: Enabled".
 
    Wiring (header labels, GPIO numbers in brackets):
-     ADXL335 X/Y/Z -> D0/D1/D2 (1/2/3)     DHT DATA -> D3 (4)
+     ADXL335 X/Y/Z -> D0/D1/D2 (1/2/3)     DHT DATA -> D9 (8)
      VL53L0X SDA/SCL -> D4/D5 (5/6)        GPS TX -> D7/RX (44), GPS RX open
    Research prototype, not a validated hazard detector. */
 #include <Arduino.h>
@@ -33,7 +33,7 @@
 // DHT11 only reads 0..50 C, so it can never report a below-freezing value.
 // For ice decisions a DHT22 (AM2302, -40..80 C) is strongly recommended.
 #define DHT_TYPE DHT11            // change to DHT22 if that is your sensor
-constexpr int DHT_PIN = 4;        // D3, GPIO4
+constexpr int DHT_PIN = 8;        // D9, GPIO8
 DHT weather(DHT_PIN, DHT_TYPE);
 
 // ---- Pins / constants -------------------------------------------------------
@@ -149,7 +149,7 @@ void setup() {
   Wire.begin(SDA_PIN, SCL_PIN); Wire.setClock(100000); Wire.setTimeOut(50);
   tofReady = tof.begin();
   if (tofReady) tofReady = tof.startRangeContinuous(50);
-  Serial.printf("# RoadSense S3 ready. VL53L0X: %s. GPS 9600 baud. Temp sensor: %s on D3.\n",
+  Serial.printf("# RoadSense S3 ready. VL53L0X: %s. GPS 9600 baud. Temp sensor: %s on D9.\n",
                 tofReady ? "ready" : "NOT FOUND", DHT_TYPE == DHT22 ? "DHT22" : "DHT11");
 }
 
@@ -196,7 +196,7 @@ void loop() {
     weatherOK = isfinite(t) && isfinite(rh) && rh >= 0 && rh <= 100 &&
                 (DHT_TYPE == DHT11 ? t >= 0 && t <= 50 : t >= -40 && t <= 80);
     tempC = weatherOK ? t : NAN; humidity = weatherOK ? rh : NAN;
-    if (!weatherOK) Serial.println("# Temp sensor unavailable. Check type, D3, 3.3 V and pull-up.");
+    if (!weatherOK) Serial.println("# Temp sensor unavailable. Check type, D9, 3.3 V and pull-up.");
     uint8_t b[20] = {3, 1, (uint8_t)weatherOK, DHT_TYPE};
     put32(b, 4, now);
     if (weatherOK) { put16(b, 8, (uint16_t)(int16_t)lroundf(t * 10)); put16(b, 10, positive(rh * 10)); }

@@ -85,6 +85,22 @@ def cloud(m,key):
             with m.lock: m.cloud['error']=msg
             time.sleep(10)
 
+def ble_snapshot(s):
+    """Trimmed state for slow BLE links: only what the dashboard draws (~5x smaller)."""
+    sf=s.get('surface') or {}
+    keep=lambda d,keys:{k:d.get(k) for k in keys if d.get(k) is not None}
+    r=lambda v,n=3: round(v,n) if isinstance(v,float) else v
+    return {'time':round(s['time'],1),'demo':s['demo'],'sensor_fresh':s['sensor_fresh'],'radar_fresh':s['radar_fresh'],
+        'calibrated':s['calibrated'],'calibrating':s['calibrating'],'recording':s['recording'],'session':s['session'],'saved':s['saved'],
+        'current_alert':s['current_alert'],'message':s['message'],'errors':s['errors'],'ship':s.get('ship'),
+        'sensor':{k:r(v) for k,v in keep(s['sensor'],['tof_mm','depth_mm','shock_g','gps_fix','lat','lon','speed_kmh','satellites','temp_c','humidity_pct','temp_sensor']).items()},
+        'radar':keep(s['radar'],['road_points','height_mm']),
+        'surface':{'fresh':sf.get('fresh',False),'label':sf.get('label'),'time':r(sf.get('time'),1),'margin':r(sf.get('margin')),
+                   'distances':[r(d) for d in sf.get('distances') or []]} if sf.get('fresh') else {'fresh':False},
+        'condition':keep(s['condition'],['state','title','detail','cold_air','freezing_air']),
+        'events':[{k:r(v,6) if k in('lat','lon') else r(v,1) for k,v in keep(e,['time','label','evidence','lat','lon','temp_c']).items()} for e in s['events'][:5]],
+        'cloud':keep(s['cloud'],['enabled','pending','last_sync','error'])}
+
 async def ble(m,token):
     from bless import BlessServer, GATTCharacteristicProperties as P, GATTAttributePermissions as A
     server=BlessServer(name='RoadMonitor-Pi',loop=asyncio.get_running_loop())
@@ -104,12 +120,12 @@ async def ble(m,token):
     try:
         while True:
             # 20-byte notifications work with default ATT MTU; RS starts a frame and LF ends it.
-            data=b'\x1e'+json.dumps(m.snapshot(),separators=(',',':'),ensure_ascii=True).encode()+b'\n'
+            data=b'\x1e'+json.dumps(ble_snapshot(m.snapshot()),separators=(',',':'),ensure_ascii=True).encode()+b'\n'
             for offset in range(0,len(data),20):
                 server.get_characteristic(TELEMETRY).value=bytearray(data[offset:offset+20])
                 server.update_value(SERVICE,TELEMETRY)
-                await asyncio.sleep(.1)
-            await asyncio.sleep(.1)
+                await asyncio.sleep(.05)
+            await asyncio.sleep(.3)
     finally: await server.stop()
 
 def http(m,port,token):
