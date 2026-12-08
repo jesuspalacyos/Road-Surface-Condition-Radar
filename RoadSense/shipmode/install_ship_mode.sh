@@ -44,7 +44,7 @@ After=network.target
 [Service]
 User=$USER_NAME
 WorkingDirectory=$APP_DIR
-ExecStart=$APP_DIR/.venv/bin/python $APP_DIR/app.py --ship --code-file $CODE_FILE --port 8000
+ExecStart=$APP_DIR/.venv/bin/python $APP_DIR/app.py --ship --code-file $CODE_FILE --host 0.0.0.0 --port 8000
 $EXTRA
 Restart=always
 RestartSec=3

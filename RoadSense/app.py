@@ -128,7 +128,7 @@ async def ble(m,token):
             await asyncio.sleep(.3)
     finally: await server.stop()
 
-def http(m,port,token):
+def http(m,port,token,host='127.0.0.1'):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a): pass
         def reply(self,code,data,kind='application/json'):
@@ -165,7 +165,7 @@ def http(m,port,token):
                 if n<1 or n>100: raise ValueError()
                 m.command(json.loads(self.rfile.read(n))['command']); self.reply(200,b'{}')
             except Exception: self.reply(400,b'{"error":"Invalid command"}')
-    ThreadingHTTPServer(('127.0.0.1',port),Handler).serve_forever()
+    ThreadingHTTPServer((host,port),Handler).serve_forever()
 
 def cfg_matches(path):
     """True if the radar .cfg is the one the surface model was trained with (ignores CRLF vs LF)."""
@@ -182,6 +182,7 @@ def main():
     p.add_argument('--radar-baud',type=int,default=921600); p.add_argument('--config',default=str(ROOT/'config.json'))
     p.add_argument('--db',default=str(ROOT/'recordings.sqlite')); p.add_argument('--cloud-key'); p.add_argument('--ble',action='store_true')
     p.add_argument('--demo',action='store_true'); p.add_argument('--port',type=int,default=8000)
+    p.add_argument('--host',default='127.0.0.1',help='0.0.0.0 = let phones/laptops on the same network open the dashboard')
     p.add_argument('--control-code',help='Six digits for local recording/calibration commands (ship mode reads it from --code-file)')
     p.add_argument('--ship',action='store_true',help='Ship mode: auto-detect radar + sensor board, configure radar, retry forever')
     p.add_argument('--code-file',default='~/.config/roadsense/control_code',help='Ship mode control-code file')
@@ -239,9 +240,9 @@ def main():
     if a.cloud_key:start(cloud,m,a.cloud_key)
     print(f'Pi browser: http://localhost:{a.port}. Press Ctrl+C to stop. Recording starts only with Start recording.')
     if a.ble:
-        start(http,m,a.port,a.control_code)
+        start(http,m,a.port,a.control_code,a.host)
         asyncio.run(ble(m,a.control_code))
-    else:http(m,a.port,a.control_code)
+    else:http(m,a.port,a.control_code,a.host)
 if __name__=='__main__':
     try: main()
     except KeyboardInterrupt: pass
